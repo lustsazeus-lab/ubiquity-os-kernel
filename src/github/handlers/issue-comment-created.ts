@@ -158,6 +158,11 @@ export default async function issueCommentCreated(context: GitHubContext<"issue_
       await dispatchInternalAgent(context, task, { postReply: (reply) => postReply(context, reply) });
       return;
     }
+    // Bot-authored mentions must not trigger agent-invocation routing
+    if (!isHuman) {
+      context.logger.debug({ author: context.payload.comment.user?.login, type: context.payload.comment.user?.type }, "Ignoring bot-authored mention; skipping commandRouter");
+      return;
+    }
     await commandRouter(context);
   } else if (body.startsWith(`/`)) {
     const slashInvocation = extractSlashCommandInvocation(body);

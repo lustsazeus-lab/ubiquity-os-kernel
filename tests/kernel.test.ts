@@ -39,7 +39,7 @@ function createFakeIssueCommentCreatedEvent({ org, repo, commentBody }: { org: s
         html_url: `https://github.com/${org}/${repo}/issues/1#issuecomment-123`,
         user: {
           login: "testuser",
-          type: "Bot",
+          type: "User",
         },
       },
       installation: {
@@ -47,7 +47,7 @@ function createFakeIssueCommentCreatedEvent({ org, repo, commentBody }: { org: s
       },
       sender: {
         login: "testuser",
-        type: "Bot",
+        type: "User",
       },
     },
   } as EmitterWebhookEvent;
@@ -70,7 +70,13 @@ Deno.test("Kernel: dispatches configured worker plugins via onAny pipeline", asy
     ({
       id: "test-context-id",
       key: ISSUE_COMMENT_CREATED,
-      octokit: {},
+      octokit: {
+        rest: {
+          repos: {
+            getCollaboratorPermissionLevel: async () => ({ data: { role_name: "read" } }),
+          },
+        },
+      },
       eventHandler,
       payload: fakeEvent.payload,
       logger,

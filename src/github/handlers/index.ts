@@ -672,6 +672,29 @@ async function handleEvent(event: EmitterWebhookEvent, eventHandler: InstanceTyp
     return;
   }
 
+  // Bot-authored comments must not trigger downstream bot or agent workflows
+  // (prevents "agent rejected" noise and bot-to-bot reply chains).
+  // Slash-command comments from bots ARE allowed through to filterPluginsForSlashCommandEvent
+  // (which respects per-plugin skipBotEvents settings).
+  // Non-slash comments from bots are blocked here to prevent spurious agent routing.
+  const isCommentEvent = context.key === "issue_comment.created" || context.key === "pull_request_review_comment.created";
+  const senderIsBot = "sender" in context.payload && (context.payload as { sender?: { type?: string } }).sender?.type === "Bot";
+  if (isCommentEvent && senderIsBot) {
+    const commentBody = (
+      context.key === "issue_comment.created"
+        ? (context.payload as { comment?: { body?: string } }).comment?.body
+        : (context.payload as { comment?: { body?: string } }).comment?.body
+    ) ?? "";
+    const hasSlashCommand = extractSlashCommandNameFromCommentBody(commentBody) !== null;
+    if (!hasSlashCommand) {
+      context.logger.debug(
+        { author: (context.payload as { sender?: { login?: string } }).sender?.login },
+        "Skipping plugin dispatch for non-slash-command bot-authored comment"
+      );
+      return;
+    }
+  }
+
   const resolvedPlugins = await deps.getPluginsForEvent(context, config.plugins, context.key);
   if (isWorkflowLoopProtectedEvent(context.key)) {
     const allowed = resolvedPlugins.filter((plugin) => shouldAllowWorkflowLoopProtectedEvent(context, plugin));

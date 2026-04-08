@@ -241,8 +241,14 @@ jobs:
             allowed = false;
             denyReason = "Missing/invalid EVENT_PAYLOAD";
           } else if (commentAuthorType !== "User") {
-            allowed = false;
-            denyReason = `Only human users can invoke the agent (got user.type=${commentAuthorType}).`;
+            // /help is publicly accessible and doesn't require human verification
+            if (task === "help") {
+              allowed = true;
+              denyReason = "";
+            } else {
+              allowed = false;
+              denyReason = `Only human users can invoke the agent (got user.type=${commentAuthorType}).`;
+            }
           } else if (!allowedAuthorAssociations.includes(authorAssociation)) {
             allowed = false;
             denyReason = `Not authorized (author_association=${authorAssociation}).`;
@@ -2343,8 +2349,14 @@ jobs:
           let privileged = false;
 
           if (commentAuthorType !== "User") {
-            allowed = false;
-            denyReason = `Only human users can invoke the agent (got user.type=${commentAuthorType}).`;
+            // /help is publicly accessible and doesn't require human verification
+            if (task === "help") {
+              allowed = true;
+              denyReason = "";
+            } else {
+              allowed = false;
+              denyReason = `Only human users can invoke the agent (got user.type=${commentAuthorType}).`;
+            }
           } else if (!allowedAuthorAssociations.includes(authorAssociation)) {
             allowed = false;
             denyReason = `Not authorized (author_association=${authorAssociation}).`;
